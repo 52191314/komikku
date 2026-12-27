@@ -57,16 +57,29 @@ abstract class WebViewInterceptor(
             return response
         }
 
+        // KMK -->
+        if (!prepareWebView()) return response
+        // KMK <--
+
+        return intercept(chain, request, response)
+    }
+
+    // KMK -->
+    /**
+     * Returns whether a WebView can be used, initializing it if so.
+     */
+    @OptIn(DelicateCoroutinesApi::class)
+    protected fun prepareWebView(): Boolean {
         if (!WebViewUtil.supportsWebView(context)) {
             launchUI {
                 context.toast(MR.strings.information_webview_required, Toast.LENGTH_LONG)
             }
-            return response
+            return false
         }
         initWebView
-
-        return intercept(chain, request, response)
+        return true
     }
+    // KMK <--
 
     fun parseHeaders(headers: Headers): Map<String, String> {
         return headers
@@ -102,4 +115,8 @@ private fun isRequestHeaderSafe(_name: String, _value: String): Boolean {
 }
 private val unsafeHeaderNames = listOf(
     "content-length", "host", "trailer", "te", "upgrade", "cookie2", "keep-alive", "transfer-encoding", "set-cookie",
+    // KMK -->
+    // Renderer is killed if it doesn't match the request initiator
+    "origin",
+    // KMK <--
 )
